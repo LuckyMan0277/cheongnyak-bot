@@ -1,0 +1,28 @@
+# Environment variables
+.env
+
+# Debug files
+debug_*.html
+
+# Cookies and sensitive data
+*_cookies.json
+
+# Logs
+logs/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+*.so
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+# Claude local settings
+.claude/settings.local.json

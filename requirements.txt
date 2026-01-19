@@ -1,0 +1,14 @@
+# 청약봇 의존성
+
+# 웹 자동화
+playwright>=1.40.0
+
+# 데이터 처리
+pandas>=2.0.0
+pdfplumber>=0.10.0
+
+# HTTP 요청
+requests>=2.31.0
+
+# 환경 변수
+python-dotenv>=1.0.0
