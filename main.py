@@ -24,23 +24,26 @@ from modules.address_normalizer import AddressNormalizer
 from modules.naver_login import NaverLogin
 from modules.naver_map_saver import NaverMapSaver
 from modules.linktree_saver import LinktreeSaver
+from modules.map_visualizer import MapVisualizer
 
 
 class CheongYakBot:
     """청약봇 메인 클래스"""
 
-    def __init__(self, max_pages: int = 3, headless_crawl: bool = True, headless_save: bool = False, add_to_linktree: bool = False):
+    def __init__(self, max_pages: int = 3, headless_crawl: bool = True, headless_save: bool = False, add_to_linktree: bool = False, visualize: bool = False):
         """
         Args:
             max_pages: 크롤링할 최대 페이지 수
             headless_crawl: 크롤링 시 headless 모드
             headless_save: 네이버 저장 시 headless 모드
             add_to_linktree: Linktree에 폴더 링크 추가 여부
+            visualize: 네이버 지도 시각화 HTML 생성 여부
         """
         self.max_pages = max_pages
         self.headless_crawl = headless_crawl
         self.headless_save = headless_save
         self.add_to_linktree = add_to_linktree
+        self.visualize = visualize
 
         # 모듈 초기화
         self.sh_checker = SHNoticeChecker(max_pages=max_pages)
@@ -49,11 +52,13 @@ class CheongYakBot:
         self.normalizer = AddressNormalizer()
         self.login_module = NaverLogin()
         self.linktree_saver = LinktreeSaver()
+        self.map_visualizer = MapVisualizer()
 
         # 통계
         self.processed_notices = 0
         self.total_addresses_saved = 0
         self.linktree_links_added = 0
+        self.visualizations_created = 0
 
     def run(self):
         """메인 실행"""
@@ -65,6 +70,7 @@ class CheongYakBot:
         print(f"  - 크롤링 모드: {'headless' if self.headless_crawl else 'visible'}")
         print(f"  - 저장 모드: {'headless' if self.headless_save else 'visible'}")
         print(f"  - Linktree 연동: {'O' if self.add_to_linktree else 'X'}")
+        print(f"  - 지도 시각화: {'O' if self.visualize else 'X'}")
         print("=" * 70)
         print()
 
@@ -75,7 +81,11 @@ class CheongYakBot:
             print("\n[완료] 처리할 새 공고가 없습니다.")
             return
 
-        # 2단계: 네이버 지도에 저장
+        # 2단계: 지도 시각화 HTML 생성 (옵션)
+        if self.visualize:
+            self._create_visualizations(notices_data)
+
+        # 3단계: 네이버 지도에 저장
         self._save_to_naver(notices_data)
 
         # 최종 결과
@@ -84,6 +94,8 @@ class CheongYakBot:
         print("처리 완료!")
         print(f"  - 처리된 공고: {self.processed_notices}개")
         print(f"  - 저장된 주소: {self.total_addresses_saved}개")
+        if self.visualize:
+            print(f"  - 시각화 생성: {self.visualizations_created}개")
         if self.add_to_linktree:
             print(f"  - Linktree 추가: {self.linktree_links_added}개")
         print("=" * 70)
@@ -111,6 +123,28 @@ class CheongYakBot:
                 browser.close()
 
         return notices_data
+
+    def _create_visualizations(self, notices_data):
+        """지도 시각화 HTML 파일 생성"""
+        print("\n[2단계] 네이버 지도 시각화 HTML 생성")
+        print("-" * 70)
+
+        for idx, data in enumerate(notices_data, 1):
+            title = data['title']
+            addresses = data['addresses']
+            notice_dir = data['dir']
+
+            print(f"\n[{idx}/{len(notices_data)}] {title[:40]}...")
+
+            html_path = self.map_visualizer.visualize_notice(
+                title=title,
+                addresses=addresses,
+                output_dir=notice_dir
+            )
+
+            if html_path:
+                self.visualizations_created += 1
+                print(f"  [완료] {html_path.name}")
 
     def _process_sh_notices(self, page):
         """SH 공고 처리"""
@@ -269,6 +303,7 @@ def main():
     parser.add_argument('--headless', action='store_true', help='네이버 저장도 headless 모드로 실행')
     parser.add_argument('--visible-crawl', action='store_true', help='크롤링도 visible 모드로 실행')
     parser.add_argument('--linktree', action='store_true', help='Linktree에 폴더 링크 자동 추가')
+    parser.add_argument('--visualize', action='store_true', help='네이버 지도 시각화 HTML 생성')
 
     args = parser.parse_args()
 
@@ -276,7 +311,8 @@ def main():
         max_pages=args.pages,
         headless_crawl=not args.visible_crawl,
         headless_save=args.headless,
-        add_to_linktree=args.linktree
+        add_to_linktree=args.linktree,
+        visualize=args.visualize
     )
     bot.run()
 
