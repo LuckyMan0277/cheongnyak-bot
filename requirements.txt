@@ -12,3 +12,6 @@ requests>=2.31.0
 
 # 환경 변수
 python-dotenv>=1.0.0
+
+# AI (상담 챗봇)
+anthropic>=0.39.0
